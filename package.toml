@@ -10,9 +10,9 @@ release = 1
 arches = ["x86_64", "aarch64"]
 
 [sources.mesa]
-version = "26.3.1"
+version = "26.3.2"
 url = "https://archive.mesa3d.org/mesa-{version}.tar.xz"
-sha256 = "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961"
+sha256 = "a517285df253e605b5f5cb3ed600c2b2d44540e32ce46aa118d244bec89b103d"
 upstream = { gitlab = "gitlab.freedesktop.org/mesa/mesa", tag = "^mesa-([0-9]+\\.[0-9]+\\.[0-9]+)$" }
 
 # Mesa builds its Venus Vulkan driver against this exact release, which
