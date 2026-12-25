@@ -18,7 +18,7 @@ permissions: {}
 
 jobs:
   release:
-    uses: onelf-pkgs/.github/.github/workflows/pkg-release.yml@b4657c7944a724b350098098694176fe32f83921
+    uses: onelf-pkgs/.github/.github/workflows/pkg-release.yml@c745acbaaac356069b35692f3e93f3443bce6894
     # Exists only in the `release` environment, which main alone may use;
     # the publish job signs self-updates with it.
     secrets:
