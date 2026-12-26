@@ -6,7 +6,7 @@
 # when the recipe changes and the sources do not. Releases are tagged
 # v<mesa version>-<release>.
 name = "mesa"
-release = 1
+release = 2
 arches = ["x86_64", "aarch64"]
 
 [sources.mesa]
@@ -22,3 +22,18 @@ upstream = { gitlab = "gitlab.freedesktop.org/mesa/mesa", tag = "^mesa-([0-9]+\\
 version = "1.1.3"
 url = "https://gitlab.freedesktop.org/virgl/venus-protocol/-/archive/v{version}/venus-protocol-v{version}.tar.gz"
 sha256 = "c5a362ca28e0a35042db1baeadaf9183500b216841e49d72714b80bae50b4445"
+
+# The minimal LLVM lavapipe links against, one tarball per architecture
+# from the org's LLVM repository. The control repository follows its
+# releases the same way it follows Mesa's.
+[sources.llvm-x86_64]
+version = "23.1.8-1"
+url = "https://github.com/onelf-pkgs/llvm/releases/download/v{version}/llvm-x86_64.tar.zst"
+sha256 = "3f73fd420fc199c65f838eef8f054ed63cb5ce29969e9bb5e81062fcd2fba82d"
+upstream = { github = "onelf-pkgs/llvm", tag = "^v([0-9.]+-[0-9]+)$" }
+
+[sources.llvm-aarch64]
+version = "23.1.8-1"
+url = "https://github.com/onelf-pkgs/llvm/releases/download/v{version}/llvm-aarch64.tar.zst"
+sha256 = "878b7aabd766ddad1d8263c6d0d4bb85390f2abba7c299479a7fe127cef58f71"
+upstream = { github = "onelf-pkgs/llvm", tag = "^v([0-9.]+-[0-9]+)$" }

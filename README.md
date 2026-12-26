@@ -7,12 +7,14 @@ distributions, containers and minimal virtual machines.
 
 ## What is different from a distribution's Mesa
 
-- **No LLVM.** The AMD drivers compile shaders with ACO and the others
-  never used LLVM, so the drivers carry none of it. The software
-  renderer is softpipe: OpenGL 3.3 and slow, for hosts with no usable
-  GPU. llvmpipe and lavapipe, the fast software renderers, need LLVM and
-  are left out. LLVM and clang are used only while building, to compile
-  the kernels some drivers carry.
+- **The drivers carry no LLVM.** The AMD drivers compile shaders with
+  ACO and the others never used LLVM, so the GL and Vulkan drivers
+  carry none of it. The software GL renderer is softpipe: OpenGL 3.3
+  and slow, for hosts with no usable GPU. llvmpipe and lavapipe, the
+  fast software renderers, need LLVM: they ship separately as the
+  `lvp` tarball below, built against the org's minimal
+  [llvm](https://github.com/onelf-pkgs/llvm). LLVM and clang are used
+  only while building, to compile the kernels some drivers carry.
 - **Built on Void Linux**, whose official images cover x86_64 and
   aarch64, against glibc 2.41.
 - **AMD GPUs on older kernels.** Mesa refuses kernels before 6.11.2
@@ -41,6 +43,7 @@ the same Mesa. Each release carries, per architecture:
 |-------|-------|
 | `gl-<arch>.tar.zst` | the GL tree: `lib/` with the drivers and their libraries apart from glibc, `share/glvnd` |
 | `gl-vulkan-<arch>.tar.zst` | the same with the Vulkan drivers, loader and `share/vulkan` |
+| `lvp-<arch>.tar.zst` | lavapipe (`libvulkan_lvp.so`), the minimal `libLLVM` it links and its `share/vulkan/icd.d` manifest, closed over every non-glibc library |
 | `gl-<arch>.onelf`, `gl-vulkan-<arch>.onelf` | each tree packed by `onelf sysroot pack-gl` |
 
 The release notes list each `.onelf` with its BLAKE3, the hash a package

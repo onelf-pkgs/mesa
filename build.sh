@@ -72,7 +72,8 @@ work=$PWD/build/work
 jobs=${JOBS:-$(nproc)}
 
 mesa_source=$(fetch mesa)
-rm -rf "$work/mesa" "$work/host" "$work/build" "$work/stage" "$work/tools"
+rm -rf "$work/mesa" "$work/host" "$work/build" "$work/stage" "$work/tools" \
+    "$work/llvm" "$work/lvp" "$work/lvp-stage" "$work/lvp-tree"
 mkdir -p "$work/mesa"
 tar -xJf "$mesa_source" -C "$work/mesa" --strip-components=1
 
@@ -90,6 +91,14 @@ for p in patches/*.patch; do
     patch -d "$work/mesa" -p1 --forward --quiet < "$p"
 done
 cp stubs/gen_perf.py "$work/mesa/src/intel/perf/gen_perf.py"
+
+# lavapipe is the one driver here that needs LLVM, and it links the
+# org's minimal LLVM rather than the distribution's, so the driver and
+# libLLVM ship together in the lvp tarball.
+llvm_source=$(fetch llvm-$arch)
+rm -rf "$work/llvm"
+mkdir -p "$work/llvm"
+tar --zstd -xf "$llvm_source" -C "$work/llvm" --strip-components=1
 
 # The drivers' OpenCL kernels are compiled by mesa_clc and vtn_bindgen2,
 # which need clang. They are built first against the distribution's LLVM
@@ -127,6 +136,31 @@ meson setup "$work/build" "$work/mesa" \
     -D tools= -D build-tests=false -D html-docs=disabled
 meson compile -C "$work/build" -j "$jobs"
 DESTDIR="$work/stage" meson install -C "$work/build" --quiet
+
+# The lavapipe build: the swrast Vulkan driver against the minimal LLVM.
+# It shares the source tree and the generated headers of the main build
+# but has its own build directory, since its driver and LLVM options
+# differ.
+PATH="$work/llvm/bin:$PATH" meson setup "$work/lvp" "$work/mesa" \
+    --prefix=/usr --libdir=lib -D optimization=s -D debug=false \
+    -D b_ndebug=true -D b_lto=false \
+    -D platforms=x11,wayland \
+    -D gallium-drivers= \
+    -D vulkan-drivers=swrast \
+    -D vulkan-layers= \
+    -D vulkan-manifest-per-architecture=false \
+    -D glx=disabled -D egl=disabled -D gbm=disabled -D glvnd=disabled \
+    -D gles1=disabled -D gles2=disabled \
+    -D llvm=enabled -D shared-llvm=enabled \
+    -D draw-use-llvm=true \
+    -D mesa-clc=auto -D precomp-compiler=auto \
+    -D gallium-va=disabled -D gallium-rusticl=false -D video-codecs= \
+    -D intel-rt=disabled -D microsoft-clc=disabled -D teflon=false \
+    -D valgrind=disabled -D libunwind=disabled -D lmsensors=disabled \
+    -D android-libbacktrace=disabled \
+    -D tools= -D build-tests=false -D html-docs=disabled
+meson compile -C "$work/lvp" -j "$jobs"
+DESTDIR="$work/lvp-stage" meson install -C "$work/lvp" --quiet
 
 # glibc stays with the package that uses the build; everything else a
 # library in the tree needs is copied in.
@@ -204,5 +238,21 @@ tree gl 0
 tree gl-vulkan 1
 pack gl
 pack gl-vulkan
+
+# lvp: lavapipe and the minimal LLVM it links, as one tarball a
+# package extracts into its tree. The ICD manifest stays under
+# share/vulkan/icd.d here; a consumer that wants the software driver
+# only as a fallback moves it out, since a packaged icd.d directory
+# changes how onelf-rt orders the host's drivers.
+lvp_dir=$work/lvp-tree
+rm -rf "$lvp_dir"
+mkdir -p "$lvp_dir/lib" "$lvp_dir/share"
+cp -a "$work/lvp-stage/usr/lib/." "$lvp_dir/lib/"
+cp -a "$work/llvm/lib/"libLLVM.so* "$lvp_dir/lib/"
+cp -a "$work/lvp-stage/usr/share/vulkan" "$lvp_dir/share/"
+close "$lvp_dir"
+find "$lvp_dir/lib" -name '*.so*' -type f -exec strip --strip-unneeded {} +
+tar --zstd -cf "dist/lvp-$arch.tar.zst" --sort=name --owner=0 --group=0 \
+    -C "$lvp_dir" .
 
 ls -l dist
